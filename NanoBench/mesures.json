@@ -1,0 +1,194 @@
+{
+  "gpu": [
+    {
+      "credits_Mdecode": 57.72188100767435,
+      "elapsed": 6.982,
+      "gpu": "L4",
+      "rate": 2.73,
+      "tg": 13.13771,
+      "ttft": 1.144,
+      "visible": 3.713,
+      "vram": 18.72
+    },
+    {
+      "credits_Mdecode": 51.05062975433346,
+      "elapsed": 1.12,
+      "gpu": "A100",
+      "rate": 13.1,
+      "tg": 71.28,
+      "ttft": 0.111,
+      "visible": 0.593,
+      "vram": 53.18
+    }
+  ],
+  "a100": [
+    {
+      "theme": "mathématiques",
+      "generated": 76,
+      "response": 41,
+      "reason": 32,
+      "prompt_n": 36,
+      "visible": 0.593305,
+      "ttft_s": 0.110483,
+      "elapsed_s": 1.166454,
+      "tg_s": 71.323217,
+      "pp_s": 330.29038,
+      "vram_peak_gib": 53.175781
+    },
+    {
+      "theme": "programmation",
+      "generated": 128,
+      "response": 93,
+      "reason": 32,
+      "prompt_n": 38,
+      "visible": 0.592345,
+      "ttft_s": 0.108631,
+      "elapsed_s": 1.886437,
+      "tg_s": 71.619867,
+      "pp_s": 354.901375,
+      "vram_peak_gib": 53.175781
+    },
+    {
+      "theme": "histoire",
+      "generated": 91,
+      "response": 55,
+      "reason": 32,
+      "prompt_n": 40,
+      "visible": 0.591606,
+      "ttft_s": 0.108308,
+      "elapsed_s": 1.372584,
+      "tg_s": 71.438664,
+      "pp_s": 374.647597,
+      "vram_peak_gib": 53.175781
+    },
+    {
+      "theme": "traduction",
+      "generated": 46,
+      "response": 11,
+      "reason": 32,
+      "prompt_n": 45,
+      "visible": 0.594448,
+      "ttft_s": 0.111613,
+      "elapsed_s": 0.751636,
+      "tg_s": 70.819412,
+      "pp_s": 408.474484,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "logique",
+      "generated": 67,
+      "response": 32,
+      "reason": 32,
+      "prompt_n": 50,
+      "visible": 0.596285,
+      "ttft_s": 0.114075,
+      "elapsed_s": 1.04501,
+      "tg_s": 71.244215,
+      "pp_s": 443.951165,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "finance",
+      "generated": 51,
+      "response": 16,
+      "reason": 32,
+      "prompt_n": 60,
+      "visible": 0.607901,
+      "ttft_s": 0.119859,
+      "elapsed_s": 0.834251,
+      "tg_s": 70.448532,
+      "pp_s": 506.885191,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "HPC",
+      "generated": 90,
+      "response": 55,
+      "reason": 32,
+      "prompt_n": 38,
+      "visible": 0.591994,
+      "ttft_s": 0.109256,
+      "elapsed_s": 1.359613,
+      "tg_s": 71.445085,
+      "pp_s": 352.520989,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "rédaction",
+      "generated": 66,
+      "response": 31,
+      "reason": 32,
+      "prompt_n": 39,
+      "visible": 0.591849,
+      "ttft_s": 0.107875,
+      "elapsed_s": 1.030899,
+      "tg_s": 70.762779,
+      "pp_s": 366.482799,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "physique",
+      "generated": 133,
+      "response": 98,
+      "reason": 32,
+      "prompt_n": 42,
+      "visible": 0.592761,
+      "ttft_s": 0.110924,
+      "elapsed_s": 1.9559,
+      "tg_s": 71.726422,
+      "pp_s": 383.449586,
+      "vram_peak_gib": 53.177734
+    },
+    {
+      "theme": "conversation",
+      "generated": 69,
+      "response": 34,
+      "reason": 32,
+      "prompt_n": 46,
+      "visible": 0.597239,
+      "ttft_s": 0.111874,
+      "elapsed_s": 1.07347,
+      "tg_s": 71.050778,
+      "pp_s": 416.704412,
+      "vram_peak_gib": 53.177734
+    }
+  ],
+  "l4": [
+    {
+      "budget": "32",
+      "tg": 13.13771,
+      "visible": 3.713,
+      "elapsed": 6.982
+    },
+    {
+      "budget": "48",
+      "tg": 12.99,
+      "visible": 4.91,
+      "elapsed": 8.37
+    },
+    {
+      "budget": "64",
+      "tg": 12.92,
+      "visible": 6.19,
+      "elapsed": 9.73
+    },
+    {
+      "budget": "128",
+      "tg": 13.07,
+      "visible": 8.92,
+      "elapsed": 14.56
+    },
+    {
+      "budget": "256",
+      "tg": 13.05,
+      "visible": 8.94,
+      "elapsed": 14.66
+    },
+    {
+      "budget": "Libre",
+      "tg": 13.01,
+      "visible": 8.93,
+      "elapsed": 14.73
+    }
+  ]
+}

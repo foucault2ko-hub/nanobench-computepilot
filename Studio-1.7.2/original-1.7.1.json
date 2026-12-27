@@ -1,0 +1,12 @@
+{
+  "src/app.js": "4ff88ad60ecd9f3c9dae97285f7d22b661e728e8c42982ac57520aae52ae2e04",
+  "src/dialogs.js": "3b00a7bc9d7d9b6d20c6640e1d205c4f029cf0a3d12ee3e5c8c6d0c9e5229a84",
+  "src/simulation.js": "e06283bbfbaf459ed94844cd0ea5587943b64856fc24e2c8e4ec8ba5e304adc6",
+  "src/page.html": "a9bd3bb400db02b0d696cd1ee09de069625e1999dfbdc00d6809ebc8ece44300",
+  "src/campaigns.js": "9d3d5ed283142f3d387fbcfbadd44c40133c51cc628809dca1503bf523751cc0",
+  "src/observations.js": "7e6156a8b074ca299023b7658e723937bb514f6f7988458d1132b41817f0245c",
+  "src/monitor.css": "155284ff1e74355cc46c91bdfb8efe95cd27c229ba2beb4f979bc488fd657159",
+  "tests/observations.test.cjs": "1830658ed8f54b415a922a6298564f6713fd5c7640154a68fa483a9befebb41d",
+  "dist/preview.html": "2bbb96bf37ef0f404a052f0395cfccffc16f163a8f206f0293d5e449b34495ad",
+  "dist/index.html": "73a664ed4a7dfd2b10cc7738f101485d26ba25cebaa84649717f2a72ecbd2778"
+}

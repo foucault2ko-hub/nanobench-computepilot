@@ -1,0 +1,250 @@
+{
+  "repo": "ox-ox/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+  "revision": "1fd59fdbdeaf2ce69d2b8f5305eae3b13aa32770",
+  "files": [
+    {
+      "name": "NemoChonk-Nano-95B-A7B-Preview-BF16-MXFP4-00001-of-00002.gguf",
+      "size": 44512362816,
+      "sha256": "1ed7ebcfbf6e71d366292fbb37fa30d6721efb4ff415cfe0ca19a47eb0afa243"
+    },
+    {
+      "name": "NemoChonk-Nano-95B-A7B-Preview-BF16-MXFP4-00002-of-00002.gguf",
+      "size": 13512370848,
+      "sha256": "c420b9e43fd2e9b1bae913feb8ca063809289f9a518c48956349a042071d5d3f"
+    }
+  ],
+  "llama": "76559a2ae2a098a09386e04b0a36d6bce6d0f2d7",
+  "serveur_A100": [
+    "-ngl",
+    "999",
+    "--fit",
+    "off",
+    "-c",
+    "2048",
+    "-np",
+    "1",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-t",
+    "6",
+    "-tb",
+    "6",
+    "--cache-ram",
+    "0",
+    "--cache-reuse",
+    "0",
+    "--verbose",
+    "--no-repack",
+    "--load-mode",
+    "none",
+    "--reasoning-budget",
+    "32",
+    "--no-warmup",
+    "--no-mmproj",
+    "--jinja",
+    "--no-webui",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18763"
+  ],
+  "placement_A100": [
+    "0.01.587.709 I load_tensors:        CUDA0 model buffer size = 53782.37 MiB",
+    "0.01.587.710 I load_tensors:    CUDA_Host model buffer size =  1536.00 MiB"
+  ],
+  "build_s": 923.815240334,
+  "loading_s": 14.489195326000072,
+  "telemetry": [
+    {
+      "t_s": 16.622,
+      "theme": "mathématiques",
+      "gpu_pct": 94.0,
+      "power_W": 238.06,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 17.103,
+      "theme": "mathématiques",
+      "gpu_pct": 94.0,
+      "power_W": 240.14,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 17.582,
+      "theme": "mathématiques",
+      "gpu_pct": 94.0,
+      "power_W": 245.85,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 18.062,
+      "theme": "programmation",
+      "gpu_pct": 71.0,
+      "power_W": 239.26,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 18.542,
+      "theme": "programmation",
+      "gpu_pct": 94.0,
+      "power_W": 247.94,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 19.021,
+      "theme": "programmation",
+      "gpu_pct": 94.0,
+      "power_W": 237.46,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 19.502,
+      "theme": "programmation",
+      "gpu_pct": 94.0,
+      "power_W": 241.08,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 19.982,
+      "theme": "histoire",
+      "gpu_pct": 78.0,
+      "power_W": 247.94,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 20.464,
+      "theme": "histoire",
+      "gpu_pct": 94.0,
+      "power_W": 243.16,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 20.944,
+      "theme": "histoire",
+      "gpu_pct": 94.0,
+      "power_W": 241.68,
+      "memory_MiB": 54452
+    },
+    {
+      "t_s": 21.424,
+      "theme": "traduction",
+      "gpu_pct": 77.0,
+      "power_W": 242.29,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 21.902,
+      "theme": "logique",
+      "gpu_pct": 93.0,
+      "power_W": 150.08,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 22.382,
+      "theme": "logique",
+      "gpu_pct": 94.0,
+      "power_W": 240.14,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 22.861,
+      "theme": "logique",
+      "gpu_pct": 94.0,
+      "power_W": 244.04,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 23.341,
+      "theme": "finance",
+      "gpu_pct": 92.0,
+      "power_W": 239.26,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 23.822,
+      "theme": "HPC",
+      "gpu_pct": 88.0,
+      "power_W": 142.94,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 24.301,
+      "theme": "HPC",
+      "gpu_pct": 93.0,
+      "power_W": 244.04,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 24.781,
+      "theme": "HPC",
+      "gpu_pct": 94.0,
+      "power_W": 247.06,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 25.26,
+      "theme": "rédaction",
+      "gpu_pct": 83.0,
+      "power_W": 229.11,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 25.74,
+      "theme": "rédaction",
+      "gpu_pct": 93.0,
+      "power_W": 243.19,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 26.22,
+      "theme": "physique",
+      "gpu_pct": 84.0,
+      "power_W": 194.16,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 26.7,
+      "theme": "physique",
+      "gpu_pct": 94.0,
+      "power_W": 242.29,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 27.181,
+      "theme": "physique",
+      "gpu_pct": 94.0,
+      "power_W": 242.83,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 27.66,
+      "theme": "physique",
+      "gpu_pct": 94.0,
+      "power_W": 241.08,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 28.14,
+      "theme": "conversation",
+      "gpu_pct": 94.0,
+      "power_W": 242.83,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 28.62,
+      "theme": "conversation",
+      "gpu_pct": 94.0,
+      "power_W": 255.13,
+      "memory_MiB": 54454
+    },
+    {
+      "t_s": 29.099,
+      "theme": "conversation",
+      "gpu_pct": 94.0,
+      "power_W": 244.04,
+      "memory_MiB": 54454
+    }
+  ]
+}

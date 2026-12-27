@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ComputePilot Studio 1.7.2 · Local</title>
+<style>@@fonts.css
+@@styles.css</style></head>
+<body>
+<div id="layout">
+<aside id="nav" aria-label="Navigation">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path fill="#c6b7ff" d="M1 22 13 3h7L8 22z"/><path fill="#9875ff" d="m8 30 16-26 4 7-12 19z"/><path fill="#b5a1ff" d="m21 30 9-15 4 7-5 8z"/></svg>ComputePilot<button data-act="nav" data-i="panel" title="Replier la barre latérale"></button></div>
+<button class="fresh" data-act="new" data-i="plus">Nouveau chat</button>
+<nav>
+<button data-act="campaigns" data-i="activity">Campagnes</button>
+<button data-act="machines" data-i="chip">Machines</button>
+<button data-act="models" data-i="layers">Modèles</button>
+<button data-act="bench" data-i="bars">Benchmarks</button>
+<button data-act="avail" data-i="matrix">Disponibilité GPU</button>
+<button data-act="agents" data-i="brain">Agents</button>
+</nav>
+<div class="line"></div>
+<div class="row cap">Historique<button data-act="search" data-i="search" title="Rechercher une conversation"></button></div>
+<input placeholder="Rechercher…" id="search" aria-label="Rechercher" hidden>
+<div id="recent"></div>
+<div id="foot">
+<button data-act="settings" data-i="gear">Paramètres</button>
+<div class="line"></div>
+<button class="profile" data-act="about"><span class="avatar">FD</span><span>Foucault<small>Local · v1.7.2</small></span><i data-i="more"></i></button>
+</div></aside>
+<main>
+<header>
+<button id="menu" data-act="nav" data-i="panel" title="Ouvrir la barre latérale"></button>
+<button data-act="model" class="model"><span class="mistral"></span>Mistral Nano <span class="tag">95B</span><i data-i="down"></i></button>
+<div class="grow"></div>
+<button data-act="about" class="sim" data-i="flask">Simulation</button>
+<button data-act="right" class="right" data-i="sliders" title="Afficher ou masquer la session GPU"></button>
+<div class="cpHeader" hidden>
+<button data-act="chatHome" data-i="back">Chat</button><span class="cpSep">/</span><strong id="cpTitle"></strong>
+<div class="grow"></div><span class="cpMode" id="cpMode"></span>
+</div></header>
+<section id="cp" aria-labelledby="cpHeading" hidden>
+<div class="cpInner">
+<div class="cpTop"><div><h2 tabindex="-1" id="cpHeading"></h2><p id="cpStatus" role="status"></p></div>
+<button data-act="plan" class="cpLaunch" data-i="plus">Préparer une campagne</button></div>
+<div id="cpBody"></div>
+</div></section>
+<section id="view">
+<div id="welcome">
+<div class="art"><canvas id="wave" aria-hidden="true"></canvas></div>
+<h1>Bonjour, <em>Foucault</em></h1>
+<p>Que veux-tu explorer aujourd’hui ?</p>
+<div id="cards">
+<button data-act="hint" data-k="0"><i data-i="code"></i>Écrire du code<span>Python, SQL, C++</span></button>
+<button data-act="hint" data-k="1"><i data-i="chip"></i>Comparer les GPU<span>A100 et L4</span></button>
+<button data-act="hint" data-k="2"><i data-i="layers"></i>Explorer un concept<span>IA et calcul parallèle</span></button>
+</div>
+</div>
+<div id="thread" aria-label="Conversation" hidden></div></section>
+<div class="base">
+<div id="composer">
+<textarea id="prompt" rows="1" placeholder="Écris un message à Mistral Nano…" aria-label="Message" maxlength="200000"></textarea>
+<div class="tools"><button data-act="sample" class="round" data-i="plus" title="Insérer une question de test"></button>
+<button data-act="reason" data-i="brain" title="Budget de raisonnement"><span id="rval"></span><i data-i="down"></i></button>
+<button data-act="context" data-i="expand" title="Fenêtre de contexte"><span id="cval"></span><i data-i="down"></i></button>
+<div class="grow"></div><button id="send" class="round" data-act="send" title="Envoyer"></button></div>
+</div>
+<div id="hint">Simulation hors ligne · Aucune donnée envoyée à Colab</div>
+</div>
+</main>
+<aside id="stats" aria-label="Session simulée">
+<div class="row stathead"><b>GPU simulé</b><button id="state" aria-label="État de la simulation" data-act="about"></button><button data-act="right" id="closepanel" data-i="close" title="Fermer"></button></div>
+<button class="gpu" data-act="gpu"><span class="g-icon" data-i="chip"></span><span><b id="gpuName"></b><small id="gpuMode"></small></span><i data-i="down"></i></button>
+<div class="row time"><span data-i="clock" id="clock"></span><button data-act="power" id="power"></button></div>
+<div class="line"></div>
+<div class="row"><b id="perfTitle">Référence V3.4</b><button data-act="bench" class="arrow" data-i="arrow" title="Voir les benchmarks"></button></div>
+<div id="perf"></div>
+<div class="line"></div>
+<div class="row"><b>Crédits fictifs</b><button data-act="credits" data-i="info" title="Comment est calculé le coût ?"></button></div>
+<div class="balance row"><span id="bal"></span><small id="simBase"></small></div>
+<div class="track"><div id="fill"></div></div>
+<div id="costs"></div>
+<div class="simNotice">Aucun débit sur Colab<button data-act="machines">Voir les relevés du compte ↗</button></div>
+<div class="grow"></div>
+<button class="idle" data-act="settings" data-i="timer"><span id="idle"></span><i data-i="chev"></i></button>
+</aside>
+</div>
+<div id="veil" hidden></div><dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>@@data.js
+@@app.js</script></body></html>

@@ -1,0 +1,1895 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nano sur A100 et L4 — Rapport de mesures</title>
+  <meta name="description" content="Rapport interactif hors ligne comparant NemoChonk Nano 95B-A7B Preview (GGUF BF16/MXFP4) sur A100 et L4.">
+  <style>
+    :root {
+      --paper: #faf7f1;
+      --paper-card: #fffdf9;
+      --paper-tint: #f3eee4;
+      --rule: #ded6c7;
+      --rule-soft: #eae3d5;
+      --ink: #1a1d21;
+      --ink-2: #434a54;
+      --ink-muted: #686f78;
+      --a100: #1d4e89;
+      --a100-soft: #e6eef7;
+      --a100-mid: #4e7fb6;
+      --l4: #0f766e;
+      --l4-soft: #e2f1ef;
+      --l4-mid: #44a299;
+      --warn: #8c520d;
+      --warn-soft: #f8efe0;
+      --warn-rule: #e2c99e;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --radius: 10px;
+      --max: 1180px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      line-height: 1.55;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .wrap {
+      width: min(var(--max), 100% - 40px);
+      margin-inline: auto;
+    }
+
+    /* En-tête éditorial */
+    .masthead {
+      border-bottom: 2px solid var(--ink);
+      padding: 40px 0 28px;
+      background: linear-gradient(180deg, #fffdf9 0%, var(--paper) 100%);
+    }
+
+    .eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .eyebrow-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-print {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--paper-card);
+      color: var(--ink-2);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font: 500 12px/1 var(--sans);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-print:hover {
+      background: var(--paper-tint);
+      border-color: var(--ink-2);
+      color: var(--ink);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(2.15rem, 4.4vw, 3.45rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .deck {
+      margin: 0;
+      max-width: 78ch;
+      font-size: 15px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule-soft);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .swatch i {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+      background: currentColor;
+    }
+    .swatch.a100 { color: var(--a100); }
+    .swatch.l4 { color: var(--l4); }
+    .swatch small { font-weight: 400; color: var(--ink-muted); }
+
+    /* Navigation interne compacte */
+    .toc {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 247, 241, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .toc-inner {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 8px 0;
+      scrollbar-width: thin;
+    }
+    .toc a {
+      flex: none;
+      text-decoration: none;
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .toc a:hover, .toc a:focus-visible {
+      background: var(--paper-tint);
+      color: var(--ink);
+      outline: none;
+    }
+
+    /* Sections */
+    main { padding: 28px 0 64px; }
+
+    section.band {
+      padding: 36px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    section.band:last-child { border-bottom: 0; }
+
+    .sec-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-family: var(--serif);
+      font-size: clamp(1.4rem, 2.35vw, 1.9rem);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      max-width: 44ch;
+    }
+
+    h3 {
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sec-lead {
+      margin: 0 0 22px;
+      max-width: 74ch;
+      font-size: 14.5px;
+      color: var(--ink-2);
+    }
+
+    /* Cartes KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .kpi {
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-top: 3px solid var(--ink);
+      border-radius: 4px var(--radius) var(--radius) var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi.a100 { border-top-color: var(--a100); }
+    .kpi.l4 { border-top-color: var(--l4); }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+    .kpi.a100 .kpi-value { color: var(--a100); }
+    .kpi.l4 .kpi-value { color: var(--l4); }
+    .kpi-note {
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
+    /* Conteneurs graphiques */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .mt-18 { margin-top: 18px; }
+    .mt-14 { margin-top: 14px; }
+
+    .card {
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .note-box {
+      margin: 12px 0 0;
+      padding: 10px 13px;
+      background: var(--paper-tint);
+      border-left: 3px solid var(--ink-2);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .note-box.warn {
+      background: var(--warn-soft);
+      border-left-color: var(--warn);
+      color: #5c3709;
+    }
+
+    /* Sélecteurs compacts */
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      background: var(--paper);
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font: 500 12px/1 var(--sans);
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--paper-card);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(26, 29, 33, 0.1);
+    }
+
+    /* Barres horizontales CSS précises */
+    .bar-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .bar-row {
+      display: grid;
+      gap: 5px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .bar-name {
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .bar-name.a100 { color: var(--a100); }
+    .bar-name.l4 { color: var(--l4); }
+    .bar-name small { font-weight: 400; color: var(--ink-muted); font-size: 11.5px; }
+    .bar-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .bar-track {
+      position: relative;
+      height: 16px;
+      background: var(--paper-tint);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--rule-soft);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.25s ease;
+    }
+    .bar-fill.a100 { background: var(--a100); }
+    .bar-fill.l4 { background: var(--l4); }
+    .bar-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      border-top: 1px solid var(--rule-soft);
+      padding-top: 4px;
+    }
+    .bar-foot {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* SVG */
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg.chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: var(--sans);
+    }
+    .axis-label {
+      fill: var(--ink-muted);
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+    .axis-title {
+      fill: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .grid-line {
+      stroke: var(--rule-soft);
+      stroke-width: 1;
+    }
+    .axis-line {
+      stroke: var(--ink-muted);
+      stroke-width: 1.1;
+    }
+    .svg-val {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--ink);
+    }
+    .scatter-dot {
+      cursor: pointer;
+      transition: r 0.14s ease, fill-opacity 0.14s ease;
+    }
+    .scatter-dot:focus { outline: none; }
+    .scatter-label {
+      font-size: 10.8px;
+      font-weight: 500;
+      fill: var(--ink-2);
+      pointer-events: none;
+    }
+    .scatter-label.active {
+      fill: var(--a100);
+      font-weight: 700;
+    }
+    .budget-hit {
+      cursor: pointer;
+    }
+
+    /* Panneau d'inspection */
+    .inspector {
+      margin-top: 12px;
+      padding: 13px 16px;
+      background: var(--paper-tint);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      font-size: 13px;
+    }
+    .inspector-title {
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 150px;
+    }
+    .inspector-title span {
+      display: block;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .inspector-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+    }
+    .im {
+      display: grid;
+      gap: 1px;
+    }
+    .im span { font-size: 11px; color: var(--ink-muted); }
+    .im strong { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+
+    /* Tableaux éditoriaux */
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--paper-card);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.8px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--rule-soft);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--paper-tint);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--rule);
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+    th.num { font-family: var(--sans); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr.selectable { cursor: pointer; }
+    tbody tr.selectable:hover { background: #f6f2ea; }
+    tbody tr.active-a100 { background: var(--a100-soft); }
+    tbody tr.active-l4 { background: var(--l4-soft); }
+    .dot-a100, .dot-l4 {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .dot-a100 { background: var(--a100); }
+    .dot-l4 { background: var(--l4); }
+    .sort-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sort-btn:hover { color: var(--ink); }
+    .sort-ind {
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* Calculateur */
+    .calc-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+    .control-group {
+      background: var(--paper-tint);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 9px;
+    }
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .control-top label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+    .num-input-wrap input {
+      width: 112px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 600 13px var(--mono);
+      text-align: right;
+      outline: none;
+    }
+    .num-input-wrap span {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--paper-card);
+      color: var(--ink-2);
+      font: 500 11.5px/1 var(--mono);
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .preset:hover {
+      border-color: var(--ink-2);
+      color: var(--ink);
+    }
+    .calc-results {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .calc-card {
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: var(--paper-card);
+      display: grid;
+      gap: 4px;
+    }
+    .calc-card.a100 { border-top: 3px solid var(--a100); background: linear-gradient(180deg, var(--a100-soft) 0%, var(--paper-card) 42%); }
+    .calc-card.l4 { border-top: 3px solid var(--l4); background: linear-gradient(180deg, var(--l4-soft) 0%, var(--paper-card) 42%); }
+    .calc-card.verdict { border-top: 3px solid var(--ink); }
+    .calc-card .c-lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .calc-card .c-val { font-family: var(--mono); font-size: 1.55rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .calc-card.a100 .c-val { color: var(--a100); }
+    .calc-card.l4 .c-val { color: var(--l4); }
+    .calc-card .c-sub { font-size: 12px; color: var(--ink-muted); font-family: var(--mono); }
+    .calc-card .c-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+
+    /* Limites & Sources */
+    .limits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .limit-item {
+      background: var(--paper-card);
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--warn);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 15px 18px;
+    }
+    .limit-item.full {
+      grid-column: 1 / -1;
+    }
+    .limit-item h3 {
+      font-size: 0.98rem;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .limit-item p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    footer.sources {
+      border-top: 2px solid var(--ink);
+      padding: 26px 0 42px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .sources-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .sources ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+    .sources li { margin-bottom: 4px; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.92em;
+      background: var(--paper-tint);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    .fallback-error {
+      margin: 40px auto;
+      max-width: 640px;
+      padding: 20px 24px;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-rule);
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      color: #5c3709;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3, .calc-results, .calc-controls, .sources-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: min(var(--max), 100% - 26px); }
+      .masthead { padding: 26px 0 20px; }
+      section.band { padding: 26px 0; }
+      .kpi-grid, .limits-grid { grid-template-columns: 1fr; }
+      .card { padding: 15px 16px; }
+      .limit-item.full { grid-column: auto; }
+      .inspector-metrics { gap: 10px 14px; }
+      th, td { padding: 8px 9px; font-size: 12px; }
+    }
+
+    /* Impression */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 12mm 14mm;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body { background: #fffdf9 !important; font-size: 10pt; }
+      .toc, .btn-print, .seg, .presets, input[type="range"] { display: none !important; }
+      .masthead { padding: 12px 0 14px; background: none; }
+      section.band { padding: 18px 0; break-inside: auto; }
+      .card, .kpi, .tbl-wrap, .limit-item, .calc-card, .control-group, .inspector {
+        break-inside: avoid;
+        box-shadow: none !important;
+      }
+      .wrap { width: 100%; }
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .grid-3, .calc-results { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .calc-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .limits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .limit-item.full { grid-column: 1 / -1; }
+      .num-input-wrap { border: 0; background: transparent; padding: 0; }
+      .num-input-wrap input { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="eyebrow">
+        <span>NanoBench • Rapport technique hors ligne</span>
+        <div class="eyebrow-actions">
+          <span>20 décembre 2026</span>
+          <button type="button" class="btn-print" id="btnPrint">Imprimer / PDF</button>
+        </div>
+      </div>
+      <h1>Nano sur A100 et L4</h1>
+      <p class="deck">
+        Mesures du 20 décembre 2026 • NemoChonk Nano 95B-A7B Preview GGUF BF16/MXFP4 •
+        llama.cpp contexte 2048 budget 32 • dix questions par profil.
+      </p>
+      <div class="legend-inline">
+        <span class="swatch a100"><i></i>A100 <small>couches de calcul sur GPU</small></span>
+        <span class="swatch l4"><i></i>L4 <small>placement hybride CPU/GPU</small></span>
+        <span style="color:var(--ink-muted)">Régime continu hors chargement • aucune évaluation qualitative</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Navigation du rapport">
+    <div class="wrap toc-inner">
+      <a href="#synthese">Synthèse</a>
+      <a href="#diagnostic">Diagnostic</a>
+      <a href="#comparaison">Débits, latences et coût</a>
+      <a href="#budgets-l4">Budgets L4</a>
+      <a href="#a100-cases">10 cas A100</a>
+      <a href="#calculateur">Calculateur de crédits</a>
+      <a href="#limites">Limites et sources</a>
+    </div>
+  </nav>
+
+  <main class="wrap" id="app">
+    <section class="band" id="synthese">
+      <div class="sec-kicker">Vue d’ensemble</div>
+      <h2 id="heroHeadline">Repères clés entre A100 et L4</h2>
+      <p class="sec-lead">
+        Pour traiter un lot sans pause, l’A100 a l’avantage. Pour du chat occasionnel, le temps facturé entre deux requêtes peut faire basculer le choix vers la L4. À 100 000 tokens décodés, il suffit d’environ 3 min 52 s d’inactivité commune pour annuler l’avantage de l’A100, hors préparation et traitement des entrées.
+      </p>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <section class="band" id="diagnostic">
+      <div class="sec-kicker">Diagnostic expérimental • 20 décembre 2026</div>
+      <h2>Où passe le temps ?</h2>
+      <div class="limits-grid">
+      <article class="limit-item"><h3>La capacité mémoire change le calcul</h3>
+      <p>Les deux fichiers GGUF pèsent 54,04 Gio. La L4 dispose de 22,49 Gio de VRAM et le profil testé en utilise 18,72. Une partie des experts travaille côté CPU. Sur l’A100, les 41 couches relevées sont affectées à CUDA. Le journal signale aussi 1,50 Gio de tampon hôte. Le débit reflète les deux configurations complètes.</p></article>
+      <article class="limit-item"><h3>32 tokens font déjà attendre le lecteur</h3>
+      <p>Sur A100, la médiane des écarts entre premier token et premier texte est de 483 ms. Les dix réponses ont consommé les 32 tokens de raisonnement. Sur L4, passer du budget 128 au budget 32 réduit l’attente du texte de 8,92 à 3,71 s, soit 58 % de moins. Le débit de décodage varie peu.</p></article>
+      <article class="limit-item"><h3>À chaud, la longueur explique l’essentiel</h3>
+      <p>Sur A100, le débit reste entre 70,45 et 71,73 tok/s pour des entrées courtes de 36 à 60 tokens. Le temps total va de 0,75 à 1,96 s. Les 27 relevés de télémétrie pendant ces requêtes indiquent une utilisation GPU médiane de 94 %. Cela ne permet pas de trancher entre bande passante et calcul.</p></article>
+      <article class="limit-item"><h3>À froid, la préparation domine</h3>
+      <p>La compilation A100 a pris 15 min 24 s et le chargement a duré 14,49 s. Les dix requêtes cumulent 12,48 s. Au tarif observé, la durée de compilation seule représente environ 3,36 crédits contre 0,045 pour les dix requêtes. Le téléchargement a pu se chevaucher avec la compilation. Ces équivalents ne constituent pas une facture.</p></article>
+      </div>
+      <p class="sec-lead"><strong>Expérience prioritaire.</strong> Sur une même A100, mesurer le débit avec toutes les couches sur GPU, puis avec une partie des experts sur CPU pour approcher le placement L4. Sur L4, comparer ensuite 2, 4 et 6 threads à placement fixe. Garder les mêmes poids, la même version du moteur et les mêmes entrées. Mesurer séparément le traitement du prompt et le décodage.</p>
+    </section>
+    <section class="band" id="comparaison">
+      <div class="sec-kicker">Comparaison des deux profils • budget 32</div>
+      <h2 id="compHeadline">Débits, latences cumulatives, VRAM et coût par million de tokens</h2>
+      <p class="sec-lead">
+        Même si l’A100 est facturée nettement plus cher à l’heure que la L4, son débit de décodage supérieur
+        inverse le classement du coût par token en utilisation continue.
+      </p>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Débit de décodage (tok/s)</h3>
+              <p class="card-sub">Médiane en régime de génération, plus grand = plus rapide</p>
+            </div>
+          </div>
+          <div id="chartThroughput"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Latences médianes cumulatives (s)</h3>
+              <p class="card-sub">Trois jalons mesurés depuis t = 0 s (ne pas additionner)</p>
+            </div>
+            <div class="seg" role="group" aria-label="Échelle de latence">
+              <button type="button" id="latShared" aria-pressed="true">Échelle commune</button>
+              <button type="button" id="latZoom" aria-pressed="false">Zoom A100</button>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chartLatency"></div>
+          <p class="note-box">
+            <strong>Attention méthodologique :</strong> 1er token, texte visible et durée complète sont trois
+            médianes <em>cumulatives</em> calculées indépendamment depuis l’envoi du prompt. Elles ne s’additionnent
+            pas et ne constituent pas des segments empilables.
+          </p>
+        </article>
+      </div>
+
+      <div class="grid-3 mt-18">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Mémoire VRAM occupée (Gio)</h3>
+              <p class="card-sub">A100 avec couches sur GPU et L4 hybride CPU/GPU</p>
+            </div>
+          </div>
+          <div id="chartVram"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Tarif horaire observé (cr/h)</h3>
+              <p class="card-sub">Facturation par heure de session active ou inactive</p>
+            </div>
+          </div>
+          <div id="chartRate"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Coût continu / 1M tokens (cr)</h3>
+              <p class="card-sub">Tokens décodés uniquement, hors temps de chargement</p>
+            </div>
+          </div>
+          <div id="chartCostM"></div>
+        </article>
+      </div>
+
+      <div class="tbl-wrap mt-18">
+        <table aria-label="Tableau comparatif A100 et L4">
+          <thead>
+            <tr>
+              <th>Indicateur</th>
+              <th class="num"><span class="dot-a100"></span>A100</th>
+              <th class="num"><span class="dot-l4"></span>L4 (hybride)</th>
+              <th class="num">Rapport / écart</th>
+            </tr>
+          </thead>
+          <tbody id="compTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band" id="budgets-l4">
+      <div class="sec-kicker">Sensibilité au budget de raisonnement • L4 uniquement</div>
+      <h2 id="l4Headline">Sur L4, le premier texte arrive 5,21 s plus tôt avec 32 tokens qu’avec 128</h2>
+      <p class="sec-lead">
+        Les délais varient peu au-delà de 128 tokens sur ce corpus. Médianes des six budgets testés (<code>32</code>, <code>48</code>, <code>64</code>,
+        <code>128</code>, <code>256</code> et <code>Libre</code>). Sélectionnez un budget pour
+        inspecter ses valeurs exactes.
+      </p>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Latences médianes cumulatives par budget (s)</h3>
+              <p class="card-sub">Deux séries cumulatives distinctes (non empilées)</p>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chartL4Lat"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Débit de décodage par budget (tok/s)</h3>
+              <p class="card-sub">Axe partant de 0 tok/s pour rendre la stabilité lisible</p>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chartL4Tg"></div>
+        </article>
+      </div>
+
+      <div class="inspector" id="l4Inspector" aria-live="polite"></div>
+
+      <div class="tbl-wrap mt-14">
+        <table aria-label="Valeurs agrégées L4 par budget de raisonnement">
+          <thead>
+            <tr>
+              <th>Budget de raisonnement</th>
+              <th class="num">Débit décodage (tok/s)</th>
+              <th class="num">Texte visible (s)</th>
+              <th class="num">Durée complète (s)</th>
+              <th class="num">Écart vs budget 32</th>
+            </tr>
+          </thead>
+          <tbody id="l4TableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band" id="a100-cases">
+      <div class="sec-kicker">Détail des dix questions • A100 uniquement</div>
+      <h2 id="a100Headline">Sur A100, la durée totale suit linéairement le volume de tokens générés</h2>
+      <p class="sec-lead">
+        Nuage de points reliant le nombre total de tokens générés à la durée complète par question (budget de
+        raisonnement fixé à <code>32</code> sur les dix cas). Cliquez sur un point ou une ligne pour inspecter le détail.
+        <span style="color:var(--warn)">Rappel : neuf des dix prompts A100 présentaient un défaut d’encodage.</span>
+      </p>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h3>Durée totale (s) en fonction des tokens générés</h3>
+            <p class="card-sub" id="regressionNote">Droite des moindres carrés tracée en pointillés</p>
+          </div>
+        </div>
+        <div class="svg-wrap" id="chartScatter"></div>
+        <div class="inspector" id="a100Inspector" aria-live="polite"></div>
+      </article>
+
+      <div class="tbl-wrap mt-14">
+        <table aria-label="Dix mesures détaillées sur A100">
+          <thead id="a100TableHead"></thead>
+          <tbody id="a100TableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band" id="calculateur">
+      <div class="sec-kicker">Simulation théorique • tarifs mesurés uniquement</div>
+      <h2 id="calcHeadline">Combien coûtent les pauses entre deux demandes ?</h2>
+      <p class="sec-lead">
+        Estimez le coût théorique en crédits pour un même volume de tokens décodés et une même durée
+        d’inactivité sur les deux cartes. Le calcul utilise les tarifs horaires et débits de
+        <code>mesures.json</code> et exclut le chargement du modèle.
+      </p>
+
+      <article class="card">
+        <div class="calc-controls">
+          <div class="control-group">
+            <div class="control-top">
+              <label for="tokInput">Volume de tokens décodés</label>
+              <div class="num-input-wrap">
+                <input id="tokInput" type="number" min="0" max="50000000" step="50000" value="1000000">
+                <span>tok</span>
+              </div>
+            </div>
+            <input id="tokRange" type="range" min="0" max="10000000" step="50000" value="1000000" aria-label="Curseur du volume de tokens décodés">
+            <div class="presets" data-target="tok">
+              <button type="button" class="preset" data-val="100000">100 k</button>
+              <button type="button" class="preset" data-val="500000">500 k</button>
+              <button type="button" class="preset" data-val="1000000">1 M</button>
+              <button type="button" class="preset" data-val="5000000">5 M</button>
+              <button type="button" class="preset" data-val="10000000">10 M</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label for="idleInput">Temps d’inactivité commun</label>
+              <div class="num-input-wrap">
+                <input id="idleInput" type="number" min="0" max="24" step="0.05" value="0.5">
+                <span>h</span>
+              </div>
+            </div>
+            <input id="idleRange" type="range" min="0" max="4" step="0.05" value="0.5" aria-label="Curseur du temps d'inactivité commun">
+            <div class="presets" data-target="idle">
+              <button type="button" class="preset" data-val="0">0 min</button>
+              <button type="button" class="preset" data-val="0.25">15 min</button>
+              <button type="button" class="preset" data-val="0.5">30 min</button>
+              <button type="button" class="preset" data-val="1">1 h</button>
+              <button type="button" class="preset" data-val="2">2 h</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-results" id="calcResults" aria-live="polite"></div>
+
+        <div class="grid-2">
+          <div>
+            <h3>Décomposition additive du coût (cr)</h3>
+            <p class="card-sub">Coût total = calcul (décodage) + inactivité facturée</p>
+            <div class="svg-wrap mt-14" id="chartCalcStack"></div>
+          </div>
+          <div>
+            <h3>Coût total selon le temps d’inactivité (cr)</h3>
+            <p class="card-sub">Croisement des deux courbes pour le volume de tokens sélectionné</p>
+            <div class="svg-wrap mt-14" id="chartCalcCross"></div>
+          </div>
+        </div>
+
+        <p class="note-box" id="calcFormulaNote"></p>
+      </article>
+    </section>
+
+    <section class="band" id="limites">
+      <div class="sec-kicker">Méthodologie &amp; garde-fous</div>
+      <h2>Limites d’interprétation et périmètre des mesures</h2>
+      <p class="sec-lead">
+        Chaque profil correspond à une configuration complète, avec son processeur, son GPU et sa répartition des poids. Ces essais ne mesurent ni la qualité des réponses ni les performances des cartes absentes du comparatif.
+      </p>
+      <div class="limits-grid">
+        <article class="limit-item">
+          <h3>Neuf prompts A100 mal encodés</h3>
+          <p>
+            Neuf des dix requêtes exécutées sur A100 présentaient un défaut d’encodage des caractères. Les temps
+            et débits mesurés restent exploitables pour la vitesse du moteur, mais ne disent rien de la pertinence
+            sémantique.
+          </p>
+        </article>
+        <article class="limit-item">
+          <h3>L4 en placement hybride CPU/GPU</h3>
+          <p>
+            La L4 occupe 18,72 Gio de VRAM grâce à un déchargement hybride entre CPU et GPU, contre 53,18 Gio en
+            VRAM sur A100. L’écart de débit et de latence reflète donc aussi cette différence de placement mémoire.
+          </p>
+        </article>
+        <article class="limit-item">
+          <h3>Agrégats L4 uniquement</h3>
+          <p>
+            Seules les médianes agrégées par budget sont disponibles pour la L4. Il n’existe ni détail par
+            question ni distribution individuelle comparable au nuage de points de l’A100.
+          </p>
+        </article>
+        <article class="limit-item">
+          <h3>Aucune conclusion sur la qualité</h3>
+          <p>
+            Aucune notation humaine ou automatique n’est incluse. Un temps de réponse plus court ou un budget de
+            raisonnement plus élevé ne préjuge ni de la justesse ni de l’utilité des sorties produites.
+          </p>
+        </article>
+        <article class="limit-item full">
+          <h3>Aucune mesure RTX &amp; régime continu hors chargement</h3>
+          <p>
+            Aucune mesure sur carte RTX ne figure dans ce jeu de données. Le coût par million de tokens décodés et
+            le calculateur s’entendent hors temps de chargement du modèle en mémoire et sans frais annexes.
+            Aucun protocole d’exécution automatisé n’est fourni dans ce document.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sources">
+    <div class="wrap sources-grid">
+      <div>
+        <h3>Sources locales</h3>
+        <ul>
+          <li>Modèle ox-ox/NemoChonk-Nano-95B-A7B-Preview-GGUF, révision 1fd59fd. Moteur llama.cpp 76559a2 sur A100, six threads, une requête à la fois.</li><li><code>resultats.json</code> — mesures détaillées A100 (dix questions, budget 32)</li>
+          <li><code>rapport.json</code> — référence Blackwell / synthèse associée</li>
+          <li>Tableaux de <strong>ComputePilot Studio 1.7.1, mesures V3.4</strong> — profils consolidés et tarifs horaires observés</li>
+          <li><code>mesures.json</code> — extrait technique anonyme embarqué hors ligne dans ce rapport</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Notes de lecture</h3>
+        <p style="margin:8px 0 0">
+          Rapport autonome sans dépendance externe ni requête réseau. Les nombres sont formatés selon les
+          conventions françaises (virgule décimale, espace fine). Les trois jalons de latence
+          (<code>1er token</code>, <code>texte visible</code>, <code>durée complète</code>) sont cumulatifs et
+          ne doivent pas être additionnés.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const data=@@DATA_JSON;
+    (() => {
+      "use strict";
+
+      if (!data || !Array.isArray(data.gpu) || !Array.isArray(data.a100) || !Array.isArray(data.l4)) {
+        const app = document.getElementById("app");
+        app.innerHTML = '<div class="fallback-error"><strong>Données absentes ou invalides.</strong><br>Le jeu de données embarqué n’a pas pu être chargé. Vérifiez l’injection du JSON de <code>mesures.json</code> avant ouverture.</div>';
+        return;
+      }
+
+      const A100_COLOR = "#1d4e89";
+      const A100_SOFT = "#a9c3e0";
+      const L4_COLOR = "#0f766e";
+      const L4_SOFT = "#84c2bc";
+
+      const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+      const nf1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const nf3 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+      const f0 = v => nf0.format(v);
+      const f1 = v => nf1.format(v);
+      const f2 = v => nf2.format(v);
+      const f3 = v => nf3.format(v);
+
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+
+      const a100 = data.gpu.find(x => x.gpu === "A100") || data.gpu[1];
+      const l4 = data.gpu.find(x => x.gpu === "L4") || data.gpu[0];
+
+      const fmtDur = hours => {
+        if (!Number.isFinite(hours) || hours <= 0) return "0 s";
+        const sec = hours * 3600;
+        if (sec < 90) return `${f1(sec)}\u202fs`;
+        const min = sec / 60;
+        if (min < 90) return `${f1(min)}\u202fmin`;
+        return `${f2(hours)}\u202fh`;
+      };
+
+      const ratioSpeed = a100.tg / l4.tg;
+      const ratioTtft = l4.ttft / a100.ttft;
+      const ratioVis = l4.visible / a100.visible;
+      const ratioElap = l4.elapsed / a100.elapsed;
+      const ratioRate = a100.rate / l4.rate;
+      const ratioVram = a100.vram / l4.vram;
+      const costDiffPct = ((a100.credits_Mdecode - l4.credits_Mdecode) / l4.credits_Mdecode) * 100;
+      const costDiffCr = l4.credits_Mdecode - a100.credits_Mdecode;
+
+      // Titres éditoriaux guidés par les données
+      document.getElementById("heroHeadline").textContent =
+        `L’A100 décode ${f2(ratioSpeed)}\u00d7 plus vite et abaisse le coût continu de ${f1(Math.abs(costDiffPct))}\u202f%`;
+      document.getElementById("compHeadline").textContent =
+        `Malgré un tarif horaire ${f1(ratioRate)}\u00d7 supérieur, l’A100 coûte ${f2(costDiffCr)}\u202fcr de moins par million de tokens`;
+
+      // KPIs
+      document.getElementById("kpiGrid").innerHTML = [
+        {
+          cls: "a100",
+          label: "Avantage débit (A100 / L4)",
+          val: `${f2(ratioSpeed)}\u00d7`,
+          note: `${f2(a100.tg)}\u202ftok/s sur A100 contre ${f2(l4.tg)}\u202ftok/s sur L4`
+        },
+        {
+          cls: "a100",
+          label: "Durée complète médiane",
+          val: `${f2(a100.elapsed)}\u202fs`,
+          note: `${f1(ratioElap)}\u00d7 plus courte que la L4 (${f2(l4.elapsed)}\u202fs)`
+        },
+        {
+          cls: "",
+          label: "Coût continu / 1M tokens",
+          val: `${costDiffPct < 0 ? "−" : "+"}${f1(Math.abs(costDiffPct))}\u202f%`,
+          note: `A100\u00a0: ${f2(a100.credits_Mdecode)}\u202fcr • L4\u00a0: ${f2(l4.credits_Mdecode)}\u202fcr`
+        },
+        {
+          cls: "l4",
+          label: "VRAM L4 (hybride CPU/GPU)",
+          val: `${f2(l4.vram)}\u202fGio`,
+          note: `Contre ${f2(a100.vram)}\u202fGio sur A100 (${f2(ratioVram)}\u00d7 moins en VRAM)`
+        }
+      ].map(k => `
+        <div class="kpi ${k.cls}">
+          <span class="kpi-label">${esc(k.label)}</span>
+          <strong class="kpi-value">${esc(k.val)}</strong>
+          <span class="kpi-note">${esc(k.note)}</span>
+        </div>
+      `).join("");
+
+      // Helper barres CSS horizontales
+      function renderPairBars(elId, opts) {
+        const { max, ticks, unit, valA, valL, fmtFn, foot } = opts;
+        const pctA = Math.max(1.5, Math.min(100, (valA / max) * 100));
+        const pctL = Math.max(1.5, Math.min(100, (valL / max) * 100));
+        document.getElementById(elId).innerHTML = `
+          <div class="bar-list">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-name a100">A100 <small>VRAM</small></span>
+                <span class="bar-val">${esc(fmtFn(valA))}\u202f${esc(unit)}</span>
+              </div>
+              <div class="bar-track" role="img" aria-label="A100 : ${esc(fmtFn(valA))} ${esc(unit)}">
+                <div class="bar-fill a100" style="width:${pctA.toFixed(2)}%"></div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-name l4">L4 <small>hybride</small></span>
+                <span class="bar-val">${esc(fmtFn(valL))}\u202f${esc(unit)}</span>
+              </div>
+              <div class="bar-track" role="img" aria-label="L4 : ${esc(fmtFn(valL))} ${esc(unit)}">
+                <div class="bar-fill l4" style="width:${pctL.toFixed(2)}%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bar-axis">${ticks.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+          <div class="bar-foot">${foot}</div>
+        `;
+      }
+
+      renderPairBars("chartThroughput", {
+        max: 80,
+        ticks: ["0", "20", "40", "60", "80 tok/s"],
+        unit: "tok/s",
+        valA: a100.tg,
+        valL: l4.tg,
+        fmtFn: f2,
+        foot: `Écart observé\u00a0: <strong>+${f2(a100.tg - l4.tg)}\u202ftok/s</strong> soit <strong>${f2(ratioSpeed)}\u00d7</strong> plus rapide sur A100.`
+      });
+
+      renderPairBars("chartVram", {
+        max: 60,
+        ticks: ["0", "20", "40", "60 Gio"],
+        unit: "Gio",
+        valA: a100.vram,
+        valL: l4.vram,
+        fmtFn: f2,
+        foot: `Écart mémoire\u00a0: <strong>${f2(a100.vram - l4.vram)}\u202fGio</strong> (L4 répartie entre CPU et GPU).`
+      });
+
+      renderPairBars("chartRate", {
+        max: 16,
+        ticks: ["0", "4", "8", "12", "16 cr/h"],
+        unit: "cr/h",
+        valA: a100.rate,
+        valL: l4.rate,
+        fmtFn: f2,
+        foot: `Tarif horaire A100 <strong>${f2(ratioRate)}\u00d7</strong> supérieur à celui de la L4.`
+      });
+
+      renderPairBars("chartCostM", {
+        max: 70,
+        ticks: ["0", "20", "40", "60", "70 cr"],
+        unit: "cr",
+        valA: a100.credits_Mdecode,
+        valL: l4.credits_Mdecode,
+        fmtFn: f2,
+        foot: `Économie continue sur A100\u00a0: <strong>${f2(costDiffCr)}\u202fcr/M</strong> (−${f1(Math.abs(costDiffPct))}\u202f%).`
+      });
+
+      // Règle cumulative des latences (SVG)
+      let latMode = "shared";
+      function renderLatency() {
+        const isZoom = latMode === "zoom";
+        const maxT = isZoom ? 1.3 : 8;
+        const ticks = isZoom ? [0, 0.25, 0.5, 0.75, 1.0, 1.25] : [0, 2, 4, 6, 8];
+        const W = 540, H = 196;
+        const ml = 62, mr = 24, mt = 30, mb = 38;
+        const pw = W - ml - mr;
+        const sx = t => ml + (Math.min(t, maxT) / maxT) * pw;
+
+        const gridLines = ticks.map(t => {
+          const x = sx(t).toFixed(1);
+          return `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H - mb}" class="grid-line"/>
+                  <text x="${x}" y="${H - mb + 16}" text-anchor="middle" class="axis-label">${isZoom ? f2(t) : f0(t)}\u202fs</text>`;
+        }).join("");
+
+        const yA = mt + 36;
+        const yL = mt + 98;
+
+        const drawLane = (label, sub, y, color, soft, obj, clipped) => {
+          const m = [
+            { k: "1er tok", v: obj.ttft, shape: "circle", dy: 24, dx: -4, forceAnchor: !isZoom && obj.gpu === "A100" ? "start" : null },
+            { k: "Visible", v: obj.visible, shape: "diamond", dy: -15, dx: 0, forceAnchor: null },
+            { k: "Complète", v: obj.elapsed, shape: "rect", dy: 24, dx: !isZoom && obj.gpu === "A100" ? 8 : 0, forceAnchor: !isZoom && obj.gpu === "A100" ? "start" : null }
+          ];
+          const endX = sx(obj.elapsed);
+          const rail = `<line x1="${ml}" y1="${y}" x2="${endX.toFixed(1)}" y2="${y}" stroke="${soft}" stroke-width="6" stroke-linecap="round"/>`;
+          const markers = m.map(pt => {
+            if (pt.v > maxT) {
+              return `<text x="${W - mr}" y="${y + pt.dy}" text-anchor="end" class="axis-label" fill="${color}">${pt.k} ${f3(pt.v)}\u202fs →</text>`;
+            }
+            const x = sx(pt.v);
+            const glyph = pt.shape === "circle"
+              ? `<circle cx="${x.toFixed(1)}" cy="${y}" r="5.5" fill="${color}" stroke="#fffdf9" stroke-width="1.8"/>`
+              : pt.shape === "diamond"
+                ? `<rect x="${(x - 5).toFixed(1)}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x.toFixed(1)} ${y})" fill="${color}" stroke="#fffdf9" stroke-width="1.5"/>`
+                : `<rect x="${(x - 5.2).toFixed(1)}" y="${y - 5.2}" width="10.4" height="10.4" rx="1.5" fill="${color}" stroke="#fffdf9" stroke-width="1.5"/>`;
+            const anchor = pt.forceAnchor || (x > W - mr - 48 ? "end" : x < ml + 42 ? "start" : "middle");
+            return `${glyph}
+              <text x="${(x + pt.dx).toFixed(1)}" y="${y + pt.dy}" text-anchor="${anchor}" class="svg-val" fill="${color}">${f3(pt.v)}\u202fs</text>`;
+          }).join("");
+
+          return `
+            <text x="${ml - 10}" y="${y - 1}" text-anchor="end" font-size="12.5" font-weight="700" fill="${color}">${label}</text>
+            <text x="${ml - 10}" y="${y + 13}" text-anchor="end" font-size="10.5" fill="#686f78">${sub}</text>
+            ${rail}
+            ${markers}
+            ${clipped ? `<text x="${W - mr}" y="${y - 18}" text-anchor="end" font-size="10.5" fill="${color}" font-style="italic">hors échelle zoom</text>` : ""}
+          `;
+        };
+
+        document.getElementById("chartLatency").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Latences médianes cumulatives A100 et L4 depuis t=0 seconde">
+            <g font-size="11" fill="#434a54">
+              <circle cx="${ml + 6}" cy="13" r="4.5" fill="#1a1d21"/>
+              <text x="${ml + 16}" y="17">1er token</text>
+              <rect x="${ml + 90}" y="9" width="8.5" height="8.5" transform="rotate(45 ${ml + 94.25} 13.25)" fill="#1a1d21"/>
+              <text x="${ml + 106}" y="17">Texte visible</text>
+              <rect x="${ml + 196}" y="8.5" width="9" height="9" rx="1.5" fill="#1a1d21"/>
+              <text x="${ml + 211}" y="17">Durée complète</text>
+            </g>
+            ${gridLines}
+            <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" class="axis-line"/>
+            ${drawLane("A100", "VRAM", yA, A100_COLOR, A100_SOFT, a100, false)}
+            ${drawLane("L4", "hybride", yL, L4_COLOR, L4_SOFT, l4, isZoom)}
+            <text x="${ml + pw / 2}" y="${H - 5}" text-anchor="middle" class="axis-title">Temps écoulé depuis l’envoi du prompt (secondes, médianes cumulatives)</text>
+          </svg>
+        `;
+      }
+
+      document.getElementById("latShared").addEventListener("click", () => {
+        latMode = "shared";
+        document.getElementById("latShared").setAttribute("aria-pressed", "true");
+        document.getElementById("latZoom").setAttribute("aria-pressed", "false");
+        renderLatency();
+      });
+      document.getElementById("latZoom").addEventListener("click", () => {
+        latMode = "zoom";
+        document.getElementById("latShared").setAttribute("aria-pressed", "false");
+        document.getElementById("latZoom").setAttribute("aria-pressed", "true");
+        renderLatency();
+      });
+      renderLatency();
+
+      // Tableau comparatif
+      document.getElementById("compTableBody").innerHTML = [
+        ["Débit de décodage", `${f2(a100.tg)}\u202ftok/s`, `${f2(l4.tg)}\u202ftok/s`, `${f2(ratioSpeed)}\u00d7 (A100)`],
+        ["1er token (médiane cumulative)", `${f3(a100.ttft)}\u202fs`, `${f3(l4.ttft)}\u202fs`, `${f1(ratioTtft)}\u00d7 plus rapide (A100)`],
+        ["Texte visible (médiane cumulative)", `${f3(a100.visible)}\u202fs`, `${f3(l4.visible)}\u202fs`, `${f2(ratioVis)}\u00d7 plus rapide (A100)`],
+        ["Durée complète (médiane cumulative)", `${f3(a100.elapsed)}\u202fs`, `${f3(l4.elapsed)}\u202fs`, `${f2(ratioElap)}\u00d7 plus rapide (A100)`],
+        ["Mémoire VRAM occupée", `${f2(a100.vram)}\u202fGio`, `${f2(l4.vram)}\u202fGio`, `${f2(ratioVram)}\u00d7 (A100)`],
+        ["Tarif horaire", `${f2(a100.rate)}\u202fcr/h`, `${f2(l4.rate)}\u202fcr/h`, `${f2(ratioRate)}\u00d7 (A100)`],
+        ["Coût continu / 1M tokens décodés", `${f2(a100.credits_Mdecode)}\u202fcr`, `${f2(l4.credits_Mdecode)}\u202fcr`, `${f1(costDiffPct)}\u202f% (A100 moins cher)`]
+      ].map(([m, a, l, r]) => `
+        <tr>
+          <td>${esc(m)}</td>
+          <td class="num">${esc(a)}</td>
+          <td class="num">${esc(l)}</td>
+          <td class="num">${esc(r)}</td>
+        </tr>
+      `).join("");
+
+      // Section L4 : 6 budgets
+      let activeL4Idx = 3; // budget 128 (début du plateau)
+      const l4Base = data.l4[0];
+      const l4VisValues = data.l4.map(d => d.visible);
+      const l4ElValues = data.l4.map(d => d.elapsed);
+      const l4TgValues = data.l4.map(d => d.tg);
+      const l4TgMin = Math.min(...l4TgValues);
+      const l4TgMax = Math.max(...l4TgValues);
+      document.getElementById("l4Headline").textContent =
+        `Sur L4, les latences plafonnent dès le budget 128 tandis que le débit reste entre ${f2(l4TgMin)} et ${f2(l4TgMax)}\u202ftok/s`;
+
+      function renderL4() {
+        // Graphique 1 : latences cumulatives (deux barres groupées par budget, jamais empilées)
+        const W = 540, H = 278;
+        const ml = 46, mr = 20, mt = 32, mb = 52;
+        const pw = W - ml - mr, ph = H - mt - mb;
+        const maxY = 16;
+        const yTicks = [0, 4, 8, 12, 16];
+        const sy = v => mt + ph - (v / maxY) * ph;
+        const step = pw / data.l4.length;
+
+        // Zone de plateau (budgets 128, 256, Libre)
+        const platX = ml + 3 * step;
+        const platW = 3 * step;
+
+        const bars = data.l4.map((d, i) => {
+          const cx = ml + i * step + step / 2;
+          const bw = Math.min(24, step * 0.3);
+          const xVis = cx - bw - 2;
+          const xEl = cx + 2;
+          const yVis = sy(d.visible);
+          const yEl = sy(d.elapsed);
+          const active = i === activeL4Idx;
+          return `
+            <g class="budget-hit" data-l4-idx="${i}" tabindex="0" role="button" aria-label="Budget ${esc(d.budget)} : visible ${f2(d.visible)} s, durée complète ${f2(d.elapsed)} s">
+              <rect x="${(ml + i * step + 2).toFixed(1)}" y="${mt}" width="${(step - 4).toFixed(1)}" height="${ph}" rx="4" fill="${active ? "rgba(15,118,110,0.09)" : "transparent"}"/>
+              <rect x="${xVis.toFixed(1)}" y="${yVis.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mt + ph - yVis).toFixed(1)}" rx="2" fill="${L4_SOFT}" stroke="${active ? L4_COLOR : "none"}" stroke-width="${active ? 1.4 : 0}"/>
+              <rect x="${xEl.toFixed(1)}" y="${yEl.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mt + ph - yEl).toFixed(1)}" rx="2" fill="${L4_COLOR}" opacity="${active ? 1 : 0.88}"/>
+              <text x="${(xVis + bw / 2).toFixed(1)}" y="${(yVis - 5).toFixed(1)}" text-anchor="middle" font-size="9.8" font-family="var(--mono)" fill="#434a54">${f2(d.visible)}</text>
+              <text x="${(xEl + bw / 2).toFixed(1)}" y="${(yEl - 5).toFixed(1)}" text-anchor="middle" font-size="9.8" font-family="var(--mono)" font-weight="700" fill="${L4_COLOR}">${f2(d.elapsed)}</text>
+              <text x="${cx.toFixed(1)}" y="${H - mb + 18}" text-anchor="middle" font-size="11.5" font-weight="${active ? 700 : 500}" fill="${active ? L4_COLOR : "#1a1d21"}">${esc(d.budget)}</text>
+            </g>
+          `;
+        }).join("");
+
+        document.getElementById("chartL4Lat").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Latences médianes cumulatives L4 selon les six budgets de raisonnement">
+            <rect x="${platX.toFixed(1)}" y="${mt}" width="${platW.toFixed(1)}" height="${ph}" fill="#f3eee4" opacity="0.65"/>
+            <text x="${(platX + platW / 2).toFixed(1)}" y="${mt + 13}" text-anchor="middle" font-size="10.2" font-weight="600" fill="#686f78">Plateau 128 → Libre</text>
+            ${yTicks.map(t => `<line x1="${ml}" y1="${sy(t).toFixed(1)}" x2="${W - mr}" y2="${sy(t).toFixed(1)}" class="grid-line"/>
+              <text x="${ml - 8}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" class="axis-label">${t}\u202fs</text>`).join("")}
+            <g font-size="11" fill="#434a54">
+              <rect x="${ml}" y="8" width="11" height="11" rx="2" fill="${L4_SOFT}"/>
+              <text x="${ml + 16}" y="17">Texte visible (cumul.)</text>
+              <rect x="${ml + 150}" y="8" width="11" height="11" rx="2" fill="${L4_COLOR}"/>
+              <text x="${ml + 166}" y="17">Durée complète (cumul.)</text>
+            </g>
+            ${bars}
+            <line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" class="axis-line"/>
+            <text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" class="axis-title">Budget de raisonnement (tokens)</text>
+          </svg>
+        `;
+
+        // Graphique 2 : débit L4 par budget (axe partant de 0)
+        const maxTg = 16;
+        const tgTicks = [0, 4, 8, 12, 16];
+        const syTg = v => mt + ph - (v / maxTg) * ph;
+        const avgTg = l4TgValues.reduce((s, v) => s + v, 0) / l4TgValues.length;
+
+        const tgBars = data.l4.map((d, i) => {
+          const cx = ml + i * step + step / 2;
+          const bw = Math.min(34, step * 0.48);
+          const y = syTg(d.tg);
+          const active = i === activeL4Idx;
+          return `
+            <g class="budget-hit" data-l4-idx="${i}" tabindex="0" role="button" aria-label="Budget ${esc(d.budget)} : débit ${f2(d.tg)} tok/s">
+              <rect x="${(ml + i * step + 2).toFixed(1)}" y="${mt}" width="${(step - 4).toFixed(1)}" height="${ph}" rx="4" fill="${active ? "rgba(15,118,110,0.09)" : "transparent"}"/>
+              <rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mt + ph - y).toFixed(1)}" rx="2" fill="${active ? L4_COLOR : "#2e8f86"}" opacity="${active ? 1 : 0.85}"/>
+              <text x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="10.2" font-family="var(--mono)" font-weight="700" fill="${L4_COLOR}">${f2(d.tg)}</text>
+              <text x="${cx.toFixed(1)}" y="${H - mb + 18}" text-anchor="middle" font-size="11.5" font-weight="${active ? 700 : 500}" fill="${active ? L4_COLOR : "#1a1d21"}">${esc(d.budget)}</text>
+            </g>
+          `;
+        }).join("");
+
+        document.getElementById("chartL4Tg").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Débit de décodage L4 selon les six budgets de raisonnement">
+            ${tgTicks.map(t => `<line x1="${ml}" y1="${syTg(t).toFixed(1)}" x2="${W - mr}" y2="${syTg(t).toFixed(1)}" class="grid-line"/>
+              <text x="${ml - 8}" y="${(syTg(t) + 4).toFixed(1)}" text-anchor="end" class="axis-label">${t}</text>`).join("")}
+            <line x1="${ml}" y1="${syTg(avgTg).toFixed(1)}" x2="${W - mr}" y2="${syTg(avgTg).toFixed(1)}" stroke="#8c520d" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <text x="${W - mr}" y="${(syTg(avgTg) - 6).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--mono)" fill="#8c520d">moy. ${f2(avgTg)}\u202ftok/s</text>
+            ${tgBars}
+            <line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" class="axis-line"/>
+            <text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" class="axis-title">Budget de raisonnement (tokens)</text>
+          </svg>
+        `;
+
+        // Inspecteur L4
+        const sel = data.l4[activeL4Idx];
+        const deltaEl = ((sel.elapsed - l4Base.elapsed) / l4Base.elapsed) * 100;
+        const deltaVis = ((sel.visible - l4Base.visible) / l4Base.visible) * 100;
+        document.getElementById("l4Inspector").innerHTML = `
+          <div class="inspector-title">Budget ${esc(sel.budget)}<span>Agrégat L4 sélectionné (hybride CPU/GPU)</span></div>
+          <div class="inspector-metrics">
+            <div class="im"><span>Débit décodage</span><strong>${f2(sel.tg)}\u202ftok/s</strong></div>
+            <div class="im"><span>Texte visible</span><strong>${f3(sel.visible)}\u202fs</strong></div>
+            <div class="im"><span>Durée complète</span><strong>${f3(sel.elapsed)}\u202fs</strong></div>
+            <div class="im"><span>Visible vs 32</span><strong>${deltaVis >= 0 ? "+" : ""}${f1(deltaVis)}\u202f%</strong></div>
+            <div class="im"><span>Complète vs 32</span><strong>${deltaEl >= 0 ? "+" : ""}${f1(deltaEl)}\u202f%</strong></div>
+          </div>
+        `;
+
+        // Table L4
+        document.getElementById("l4TableBody").innerHTML = data.l4.map((d, i) => {
+          const pct = ((d.elapsed - l4Base.elapsed) / l4Base.elapsed) * 100;
+          const labelDelta = i === 0 ? "référence" : `+${f1(pct)}\u202f% (+${f2(d.elapsed - l4Base.elapsed)}\u202fs)`;
+          return `
+            <tr class="selectable ${i === activeL4Idx ? "active-l4" : ""}" data-l4-idx="${i}">
+              <td><strong>${esc(d.budget)}</strong></td>
+              <td class="num">${f2(d.tg)}</td>
+              <td class="num">${f3(d.visible)}</td>
+              <td class="num">${f3(d.elapsed)}</td>
+              <td class="num">${esc(labelDelta)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.querySelectorAll("[data-l4-idx]").forEach(el => {
+          el.addEventListener("click", () => {
+            activeL4Idx = Number(el.getAttribute("data-l4-idx"));
+            renderL4();
+          });
+          el.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              activeL4Idx = Number(el.getAttribute("data-l4-idx"));
+              renderL4();
+            }
+          });
+        });
+      }
+      renderL4();
+
+      // Section A100 : nuage de points + régression linéaire + table triable
+      const nA = data.a100.length;
+      const meanX = data.a100.reduce((s, d) => s + d.generated, 0) / nA;
+      const meanY = data.a100.reduce((s, d) => s + d.elapsed_s, 0) / nA;
+      let num = 0, den = 0;
+      for (const d of data.a100) {
+        num += (d.generated - meanX) * (d.elapsed_s - meanY);
+        den += (d.generated - meanX) ** 2;
+      }
+      const slope = den ? num / den : 0;
+      const intercept = meanY - slope * meanX;
+      let ssRes = 0, ssTot = 0;
+      for (const d of data.a100) {
+        ssRes += (d.elapsed_s - (slope * d.generated + intercept)) ** 2;
+        ssTot += (d.elapsed_s - meanY) ** 2;
+      }
+      const r2 = ssTot ? 1 - ssRes / ssTot : 1;
+
+      document.getElementById("regressionNote").textContent =
+        `Régression linéaire\u00a0: durée ≈ ${f3(intercept)}\u202fs + ${f1(slope * 1000)}\u202fms/token (R²\u00a0=\u00a0${r2.toLocaleString("fr-FR",{maximumFractionDigits:5})})`;
+
+      let activeA100Theme = "programmation";
+      let sortCol = "elapsed_s";
+      let sortDir = 1;
+
+      const labelOffsets = {
+        "traduction":    { dx: -12, dy: -14, anchor: "end" },
+        "finance":       { dx: 14,  dy: 16,  anchor: "start" },
+        "rédaction":     { dx: -20, dy: -22, anchor: "end" },
+        "logique":       { dx: 16,  dy: 28,  anchor: "start" },
+        "conversation":  { dx: 28,  dy: 2,   anchor: "start" },
+        "mathématiques": { dx: -16, dy: -36, anchor: "end" },
+        "HPC":           { dx: -18, dy: -18, anchor: "end" },
+        "histoire":      { dx: 18,  dy: 20,  anchor: "start" },
+        "programmation": { dx: -18, dy: -12, anchor: "end" },
+        "physique":      { dx: -10, dy: 30,  anchor: "end" }
+      };
+
+      const a100Cols = [
+        { key: "theme", label: "Thème", num: false, fmt: v => v },
+        { key: "generated", label: "Générés", num: true, fmt: f0 },
+        { key: "reason", label: "Raison.", num: true, fmt: f0 },
+        { key: "response", label: "Réponse", num: true, fmt: f0 },
+        { key: "prompt_n", label: "Prompt", num: true, fmt: f0 },
+        { key: "ttft_s", label: "1er tok (s)", num: true, fmt: f3 },
+        { key: "visible", label: "Visible (s)", num: true, fmt: f3 },
+        { key: "elapsed_s", label: "Durée (s)", num: true, fmt: f3 },
+        { key: "tg_s", label: "Débit (tok/s)", num: true, fmt: f2 },
+        { key: "pp_s", label: "Pré-remp. (tok/s)", num: true, fmt: f1 },
+        { key: "vram_peak_gib", label: "VRAM pic (Gio)", num: true, fmt: f2 }
+      ];
+
+      function renderA100() {
+        const W = 760, H = 390;
+        const ml = 64, mr = 34, mt = 26, mb = 54;
+        const pw = W - ml - mr, ph = H - mt - mb;
+        const xMin = 35, xMax = 145;
+        const yMin = 0.5, yMax = 2.2;
+        const sx = x => ml + ((x - xMin) / (xMax - xMin)) * pw;
+        const sy = y => mt + ph - ((y - yMin) / (yMax - yMin)) * ph;
+        const xTicks = [40, 60, 80, 100, 120, 140];
+        const yTicks = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+        const x1 = 42, x2 = 138;
+        const trend = `<line x1="${sx(x1).toFixed(1)}" y1="${sy(slope * x1 + intercept).toFixed(1)}" x2="${sx(x2).toFixed(1)}" y2="${sy(slope * x2 + intercept).toFixed(1)}" stroke="#8ea9ca" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+
+        const dots = data.a100.map(d => {
+          const cx = sx(d.generated);
+          const cy = sy(d.elapsed_s);
+          const active = d.theme === activeA100Theme;
+          const off = labelOffsets[d.theme] || { dx: 10, dy: -10, anchor: "start" };
+          const lx = cx + off.dx;
+          const ly = cy + off.dy;
+          const lineEndY = ly - 3;
+          return `
+            <g>
+              <line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${lineEndY.toFixed(1)}" stroke="${active ? A100_COLOR : "#cfc6b6"}" stroke-width="${active ? 1.2 : 0.9}"/>
+              <circle class="scatter-dot" data-a100-theme="${esc(d.theme)}" tabindex="0" role="button"
+                aria-label="${esc(d.theme)} : ${d.generated} tokens générés, ${f3(d.elapsed_s)} s"
+                cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${active ? 7.5 : 5.5}"
+                fill="${active ? A100_COLOR : "#3367a3"}" fill-opacity="${active ? 1 : 0.88}"
+                stroke="#fffdf9" stroke-width="${active ? 2.2 : 1.5}"/>
+              <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${off.anchor}" class="scatter-label ${active ? "active" : ""}">${esc(d.theme)}</text>
+            </g>
+          `;
+        }).join("");
+
+        document.getElementById("chartScatter").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nuage de points A100 : durée totale en fonction des tokens générés">
+            ${xTicks.map(t => `<line x1="${sx(t).toFixed(1)}" y1="${mt}" x2="${sx(t).toFixed(1)}" y2="${mt + ph}" class="grid-line"/>
+              <text x="${sx(t).toFixed(1)}" y="${mt + ph + 18}" text-anchor="middle" class="axis-label">${t}</text>`).join("")}
+            ${yTicks.map(t => `<line x1="${ml}" y1="${sy(t).toFixed(1)}" x2="${W - mr}" y2="${sy(t).toFixed(1)}" class="grid-line"/>
+              <text x="${ml - 9}" y="${(sy(t) + 4).toFixed(1)}" text-anchor="end" class="axis-label">${f2(t)}\u202fs</text>`).join("")}
+            <line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" class="axis-line"/>
+            <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" class="axis-line"/>
+            ${trend}
+            ${dots}
+            <text x="${ml + pw / 2}" y="${H - 12}" text-anchor="middle" class="axis-title">Tokens générés (total, raisonnement + réponse + délimiteurs)</text>
+            <text x="16" y="${mt + ph / 2}" text-anchor="middle" class="axis-title" transform="rotate(-90 16 ${mt + ph / 2})">Durée totale (s)</text>
+          </svg>
+        `;
+
+        const sel = data.a100.find(d => d.theme === activeA100Theme) || data.a100[0];
+        document.getElementById("a100Inspector").innerHTML = `
+          <div class="inspector-title">${esc(sel.theme)}<span>Question A100 • budget raisonnement ${sel.reason}</span></div>
+          <div class="inspector-metrics">
+            <div class="im"><span>Générés</span><strong>${f0(sel.generated)}\u202ftok</strong></div>
+            <div class="im"><span>Réponse</span><strong>${f0(sel.response)}\u202ftok</strong></div>
+            <div class="im"><span>Prompt</span><strong>${f0(sel.prompt_n)}\u202ftok</strong></div>
+            <div class="im"><span>1er token</span><strong>${f3(sel.ttft_s)}\u202fs</strong></div>
+            <div class="im"><span>Visible</span><strong>${f3(sel.visible)}\u202fs</strong></div>
+            <div class="im"><span>Durée totale</span><strong>${f3(sel.elapsed_s)}\u202fs</strong></div>
+            <div class="im"><span>Débit</span><strong>${f2(sel.tg_s)}\u202ftok/s</strong></div>
+            <div class="im"><span>Pré-remplissage</span><strong>${f1(sel.pp_s)}\u202ftok/s</strong></div>
+            <div class="im"><span>VRAM pic</span><strong>${f2(sel.vram_peak_gib)}\u202fGio</strong></div>
+          </div>
+        `;
+
+        // En-tête triable
+        document.getElementById("a100TableHead").innerHTML = `<tr>${a100Cols.map(c => {
+          const isSorted = sortCol === c.key;
+          const aria = isSorted ? (sortDir === 1 ? "ascending" : "descending") : "none";
+          const arrow = isSorted ? (sortDir === 1 ? "▲" : "▼") : "↕";
+          return `<th class="${c.num ? "num" : ""}" aria-sort="${aria}">
+            <button type="button" class="sort-btn" data-sort="${c.key}">
+              ${esc(c.label)} <span class="sort-ind">${arrow}</span>
+            </button>
+          </th>`;
+        }).join("")}</tr>`;
+
+        const sorted = data.a100.slice().sort((a, b) => {
+          if (sortCol === "theme") return a.theme.localeCompare(b.theme, "fr") * sortDir;
+          return (a[sortCol] - b[sortCol]) * sortDir;
+        });
+
+        document.getElementById("a100TableBody").innerHTML = sorted.map(d => `
+          <tr class="selectable ${d.theme === activeA100Theme ? "active-a100" : ""}" data-a100-theme="${esc(d.theme)}">
+            ${a100Cols.map(c => `<td class="${c.num ? "num" : ""}">${c.key === "theme" ? `<strong>${esc(c.fmt(d[c.key]))}</strong>` : esc(c.fmt(d[c.key]))}</td>`).join("")}
+          </tr>
+        `).join("");
+
+        document.querySelectorAll("[data-a100-theme]").forEach(el => {
+          el.addEventListener("click", () => {
+            activeA100Theme = el.getAttribute("data-a100-theme");
+            renderA100();
+          });
+          el.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              activeA100Theme = el.getAttribute("data-a100-theme");
+              renderA100();
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-sort]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-sort");
+            if (sortCol === key) sortDir *= -1;
+            else { sortCol = key; sortDir = key === "theme" ? 1 : -1; }
+            renderA100();
+          });
+        });
+      }
+      renderA100();
+
+      // Calculateur théorique de crédits (tarifs et débits issus exclusivement de mesures.json)
+      const tokInput = document.getElementById("tokInput");
+      const tokRange = document.getElementById("tokRange");
+      const idleInput = document.getElementById("idleInput");
+      const idleRange = document.getElementById("idleRange");
+
+      function renderCalc() {
+        const tokens = Math.max(0, Number(tokInput.value) || 0);
+        const idleH = Math.max(0, Number(idleInput.value) || 0);
+
+        const computeHA = tokens / (a100.tg * 3600);
+        const computeHL = tokens / (l4.tg * 3600);
+
+        const computeCrA = computeHA * a100.rate;
+        const idleCrA = idleH * a100.rate;
+        const totalCrA = computeCrA + idleCrA;
+
+        const computeCrL = computeHL * l4.rate;
+        const idleCrL = idleH * l4.rate;
+        const totalCrL = computeCrL + idleCrL;
+
+        // Seuil d'équilibre d'inactivité (heures)
+        const breakEvenH = (a100.rate - l4.rate) > 0 && tokens > 0
+          ? (computeCrL - computeCrA) / (a100.rate - l4.rate)
+          : null;
+
+        const diffCr = totalCrA - totalCrL;
+        const absDiff = Math.abs(diffCr);
+        const winner = absDiff < 1e-6 ? "Égalité" : diffCr < 0 ? "A100 moins chère" : "L4 moins chère";
+        const pctDiff = Math.max(totalCrA, totalCrL) > 0 ? (absDiff / Math.max(totalCrA, totalCrL)) * 100 : 0;
+
+        document.getElementById("calcResults").innerHTML = `
+          <div class="calc-card a100">
+            <span class="c-lbl">A100 (${f2(a100.rate)}\u202fcr/h)</span>
+            <strong class="c-val">${f2(totalCrA)}\u202fcr</strong>
+            <span class="c-sub">Calcul\u00a0: ${f2(computeCrA)} + inact.\u00a0: ${f2(idleCrA)}</span>
+            <span class="c-desc">Temps de décodage estimé\u00a0: <strong>${fmtDur(computeHA)}</strong></span>
+          </div>
+          <div class="calc-card l4">
+            <span class="c-lbl">L4 hybride (${f2(l4.rate)}\u202fcr/h)</span>
+            <strong class="c-val">${f2(totalCrL)}\u202fcr</strong>
+            <span class="c-sub">Calcul\u00a0: ${f2(computeCrL)} + inact.\u00a0: ${f2(idleCrL)}</span>
+            <span class="c-desc">Temps de décodage estimé\u00a0: <strong>${fmtDur(computeHL)}</strong></span>
+          </div>
+          <div class="calc-card verdict">
+            <span class="c-lbl">Écart théorique</span>
+            <strong class="c-val">${esc(winner)}</strong>
+            <span class="c-sub">${absDiff < 1e-6 ? "0,00\u202fcr" : `${f2(absDiff)}\u202fcr (${f1(pctDiff)}\u202f%)`}</span>
+            <span class="c-desc">${breakEvenH !== null
+              ? `Seuil d’inactivité d’équilibre\u00a0: <strong>${fmtDur(breakEvenH)}</strong>`
+              : "Saisissez un volume > 0 pour calculer le seuil."}</span>
+          </div>
+        `;
+
+        // Barres empilées additives (Calcul + Inactivité)
+        const maxTot = Math.max(totalCrA, totalCrL, 1);
+        const Ws = 500, Hs = 166;
+        const ml = 56, mr = 28, mt = 32, mb = 32;
+        const pw = Ws - ml - mr;
+        const sx = v => (v / maxTot) * pw;
+        const drawStack = (label, y, cComp, cIdle, tot, colComp, colIdle) => {
+          const wComp = sx(cComp);
+          const wIdle = sx(cIdle);
+          const totalW = wComp + wIdle;
+          const inside = totalW > pw * 0.78;
+          const labelX = ml + (inside ? totalW - 8 : totalW + 7);
+          const labelFill = inside ? (wIdle > 36 ? "#1a1d21" : "#fffdf9") : "#1a1d21";
+          return `
+            <text x="${ml - 10}" y="${y + 18}" text-anchor="end" font-size="12.5" font-weight="700" fill="${colComp}">${label}</text>
+            <rect x="${ml}" y="${y}" width="${pw}" height="28" rx="4" fill="#f3eee4"/>
+            <rect x="${ml}" y="${y}" width="${wComp.toFixed(1)}" height="28" rx="3" fill="${colComp}"/>
+            <rect x="${(ml + wComp).toFixed(1)}" y="${y}" width="${wIdle.toFixed(1)}" height="28" fill="${colIdle}"/>
+            <text x="${labelX.toFixed(1)}" y="${y + 18}"
+              text-anchor="${inside ? "end" : "start"}"
+              font-family="var(--mono)" font-size="11.5" font-weight="700"
+              fill="${labelFill}">${f2(tot)}\u202fcr</text>
+          `;
+        };
+
+        document.getElementById("chartCalcStack").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${Ws} ${Hs}" role="img" aria-label="Décomposition additive du coût en crédits : calcul et inactivité">
+            <g font-size="11" fill="#434a54">
+              <rect x="${ml}" y="8" width="10" height="10" rx="2" fill="${A100_COLOR}"/>
+              <rect x="${ml + 12}" y="8" width="10" height="10" rx="2" fill="${L4_COLOR}"/>
+              <text x="${ml + 27}" y="17">Teinte foncée : décodage</text>
+              <rect x="${ml + 182}" y="8" width="10" height="10" rx="2" fill="${A100_SOFT}"/>
+              <rect x="${ml + 194}" y="8" width="10" height="10" rx="2" fill="${L4_SOFT}"/>
+              <text x="${ml + 209}" y="17">Teinte claire : inactivité</text>
+            </g>
+            ${drawStack("A100", mt + 14, computeCrA, idleCrA, totalCrA, A100_COLOR, A100_SOFT)}
+            ${drawStack("L4", mt + 62, computeCrL, idleCrL, totalCrL, L4_COLOR, L4_SOFT)}
+            <line x1="${ml}" y1="${Hs - mb}" x2="${Ws - mr}" y2="${Hs - mb}" class="axis-line"/>
+            <text x="${ml}" y="${Hs - mb + 16}" class="axis-label">0</text>
+            <text x="${ml + pw / 2}" y="${Hs - mb + 16}" text-anchor="middle" class="axis-label">${f1(maxTot / 2)}\u202fcr</text>
+            <text x="${Ws - mr}" y="${Hs - mb + 16}" text-anchor="end" class="axis-label">${f1(maxTot)}\u202fcr</text>
+          </svg>
+        `;
+
+        // Courbe de croisement selon le temps d'inactivité
+        const maxIdleAxis = Math.max(1, idleH * 1.35, breakEvenH ? breakEvenH * 1.8 : 0);
+        const maxCostAxis = Math.max(computeCrA + maxIdleAxis * a100.rate, computeCrL + maxIdleAxis * l4.rate, 1);
+        const Wc = 500, Hc = 200;
+        const cml = 52, cmr = 22, cmt = 22, cmb = 38;
+        const cpw = Wc - cml - cmr, cph = Hc - cmt - cmb;
+        const csx = h => cml + (h / maxIdleAxis) * cpw;
+        const csy = c => cmt + cph - (c / maxCostAxis) * cph;
+
+        const idleTicks = [0, 0.25, 0.5, 0.75, 1].map(p => p * maxIdleAxis);
+        const costTicks = [0, 0.5, 1].map(p => p * maxCostAxis);
+
+        const crossMark = breakEvenH !== null && breakEvenH >= 0 && breakEvenH <= maxIdleAxis
+          ? (() => {
+              const bx = csx(breakEvenH);
+              const by = csy(computeCrA + breakEvenH * a100.rate);
+              const bAnchor = bx > Wc - cmr - 68 ? "end" : bx < cml + 68 ? "start" : "middle";
+              return `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="4.5" fill="#1a1d21" stroke="#fffdf9" stroke-width="1.6"/>
+                      <text x="${bx.toFixed(1)}" y="${(by - 10).toFixed(1)}" text-anchor="${bAnchor}" font-size="9.8" font-family="var(--mono)" fill="#1a1d21">équilibre ${fmtDur(breakEvenH)}</text>`;
+            })()
+          : "";
+
+        document.getElementById("chartCalcCross").innerHTML = `
+          <svg class="chart" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Évolution du coût total en crédits selon le temps d'inactivité commun">
+            <g font-size="10.5" fill="#434a54">
+              <line x1="${cml}" y1="10" x2="${cml + 14}" y2="10" stroke="${A100_COLOR}" stroke-width="2.2"/>
+              <text x="${cml + 19}" y="13">A100</text>
+              <line x1="${cml + 58}" y1="10" x2="${cml + 72}" y2="10" stroke="${L4_COLOR}" stroke-width="2.2"/>
+              <text x="${cml + 77}" y="13">L4</text>
+              <line x1="${cml + 104}" y1="10" x2="${cml + 118}" y2="10" stroke="#686f78" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <text x="${cml + 123}" y="13">Inactivité choisie</text>
+            </g>
+            ${costTicks.map(c => `<line x1="${cml}" y1="${csy(c).toFixed(1)}" x2="${Wc - cmr}" y2="${csy(c).toFixed(1)}" class="grid-line"/>
+              <text x="${cml - 7}" y="${(csy(c) + 4).toFixed(1)}" text-anchor="end" class="axis-label">${f0(c)}</text>`).join("")}
+            ${idleTicks.map(h => `<text x="${csx(h).toFixed(1)}" y="${Hc - cmb + 15}" text-anchor="middle" class="axis-label">${f1(h)}\u202fh</text>`).join("")}
+            <line x1="${csx(idleH).toFixed(1)}" y1="${cmt}" x2="${csx(idleH).toFixed(1)}" y2="${cmt + cph}" stroke="#686f78" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <line x1="${cml}" y1="${csy(computeCrA).toFixed(1)}" x2="${(Wc - cmr).toFixed(1)}" y2="${csy(computeCrA + maxIdleAxis * a100.rate).toFixed(1)}" stroke="${A100_COLOR}" stroke-width="2.2"/>
+            <line x1="${cml}" y1="${csy(computeCrL).toFixed(1)}" x2="${(Wc - cmr).toFixed(1)}" y2="${csy(computeCrL + maxIdleAxis * l4.rate).toFixed(1)}" stroke="${L4_COLOR}" stroke-width="2.2"/>
+            <circle cx="${csx(idleH).toFixed(1)}" cy="${csy(totalCrA).toFixed(1)}" r="4" fill="${A100_COLOR}" stroke="#fffdf9" stroke-width="1.4"/>
+            <circle cx="${csx(idleH).toFixed(1)}" cy="${csy(totalCrL).toFixed(1)}" r="4" fill="${L4_COLOR}" stroke="#fffdf9" stroke-width="1.4"/>
+            ${crossMark}
+            <line x1="${cml}" y1="${cmt + cph}" x2="${Wc - cmr}" y2="${cmt + cph}" class="axis-line"/>
+            <text x="${cml + cpw / 2}" y="${Hc - 6}" text-anchor="middle" class="axis-title">Temps d’inactivité commun (heures)</text>
+          </svg>
+        `;
+
+        document.getElementById("calcFormulaNote").innerHTML =
+          `<strong>Formule utilisée :</strong> coût = (tokens / (débit × 3\u202f600) + inactivité) × tarif horaire. ` +
+          `Données issues de <code>mesures.json</code>\u00a0: A100 à <strong>${f2(a100.rate)}\u202fcr/h</strong> (${f2(a100.tg)}\u202ftok/s), ` +
+          `L4 à <strong>${f2(l4.rate)}\u202fcr/h</strong> (${f2(l4.tg)}\u202ftok/s). Hors temps de chargement du modèle.`;
+      }
+
+      const syncTok = val => {
+        const clean = Math.max(0, Number(val) || 0);
+        tokInput.value = clean;
+        tokRange.value = Math.min(Number(tokRange.max), clean);
+        renderCalc();
+      };
+      const syncIdle = val => {
+        const clean = Math.max(0, Number(val) || 0);
+        idleInput.value = clean;
+        idleRange.value = Math.min(Number(idleRange.max), clean);
+        renderCalc();
+      };
+
+      tokInput.addEventListener("input", () => { tokRange.value = Math.min(Number(tokRange.max), Math.max(0, Number(tokInput.value) || 0)); renderCalc(); });
+      tokRange.addEventListener("input", () => { tokInput.value = tokRange.value; renderCalc(); });
+      idleInput.addEventListener("input", () => { idleRange.value = Math.min(Number(idleRange.max), Math.max(0, Number(idleInput.value) || 0)); renderCalc(); });
+      idleRange.addEventListener("input", () => { idleInput.value = idleRange.value; renderCalc(); });
+
+      document.querySelectorAll(".presets").forEach(group => {
+        const target = group.getAttribute("data-target");
+        group.querySelectorAll("button[data-val]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (target === "tok") syncTok(btn.getAttribute("data-val"));
+            else syncIdle(btn.getAttribute("data-val"));
+          });
+        });
+      });
+
+      document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+      renderCalc();
+    })();
+  </script>
+</body>
+</html>

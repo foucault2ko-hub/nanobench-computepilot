@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+mesures-nano/
+*.zip
+ComputePilot-Studio-1.7.2-Apercu.html
+NanoBench-GPU.html
+Studio-1.7.2/dist/
+.DS_Store
+Thumbs.db

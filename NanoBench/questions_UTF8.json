@@ -1,0 +1,12 @@
+{
+  "mathématiques": "Calcule la somme des entiers pairs de 2 à 40 inclus. Justifie en une phrase.",
+  "programmation": "Écris une fonction Python qui inverse une liste sans modifier l’original. Donne un exemple court.",
+  "histoire": "Explique en deux phrases le rôle de l’imprimerie dans la Renaissance européenne.",
+  "traduction": "Traduis uniquement en anglais naturel cette phrase : Le train avait déjà quitté la gare quand nous sommes arrivés.",
+  "logique": "Alice arrive avant Bilal. Chloé arrive après Bilal. Donne leur ordre d’arrivée et explique en une phrase.",
+  "finance": "Un placement fictif de 1000 euros rapporte 3 % par an pendant deux ans, intérêts composés. Quel montant final hors frais ? Réponse brève.",
+  "HPC": "Pourquoi doubler le nombre de threads peut-il ralentir une multiplication matrice-vecteur ? Donne deux causes en trois phrases.",
+  "rédaction": "Rédige un courriel de deux phrases pour remercier une collègue de son aide sur un projet.",
+  "physique": "Une voiture roule à vitesse constante de 72 km/h. Quelle distance parcourt-elle en 15 secondes ? Montre la conversion.",
+  "conversation": "Propose deux activités calmes pour un dimanche pluvieux à la maison avec un ami. Réponds en deux phrases."
+}
